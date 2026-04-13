@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Place Order</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+body{
+    font-family:Inter,sans-serif;
+    background:#0f172a;
+    color:#fff;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+    margin:0;
+}
+.container{
+    width:100%;
+    max-width:500px;
+    background:#1e293b;
+    padding:25px;
+    border-radius:12px;
+}
+h2{text-align:center;margin-bottom:20px}
+input{
+    width:100%;
+    padding:10px;
+    margin-bottom:12px;
+    border:none;
+    border-radius:6px;
+    background:#0f172a;
+    color:#fff;
+}
+button{
+    width:100%;
+    padding:12px;
+    background:#3b82f6;
+    border:none;
+    color:#fff;
+    border-radius:6px;
+    cursor:pointer;
+    margin-top:10px;
+}
+.calc{
+    background:#0f172a;
+    padding:10px;
+    border-radius:8px;
+    margin-top:10px;
+}
+.success{
+    display:none;
+    text-align:center;
+}
+.whatsapp{
+    background:#25D366;
+}
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>Place Order</h2>
+
+<form id="orderForm">
+
+<input type="text" id="clientName" placeholder="Your Name" required>
+<input type="tel" id="clientPhone" placeholder="Your Phone" required>
+
+<input type="text" id="pickupLocation" placeholder="Pickup Location" required>
+<input type="text" id="deliveryLocation" placeholder="Delivery Location" required>
+
+<input type="number" id="numberOfBoxes" placeholder="Number of Boxes">
+<input type="number" id="pricePerBox" placeholder="Price per Box">
+
+<input type="number" id="dimLength" placeholder="Length">
+<input type="number" id="dimWidth" placeholder="Width">
+<input type="number" id="dimHeight" placeholder="Height">
+<input type="number" id="pricePerCubic" placeholder="Price per Cubic Meter">
+
+<input type="date" id="date" required>
+
+<div class="calc">
+<p>Box Total: <span id="boxTotal">$0</span></p>
+<p>Cubic Total: <span id="cubicTotal">$0</span></p>
+<h3>Final: <span id="finalTotal">$0</span></h3>
+</div>
+
+<button type="submit">Submit Order</button>
+
+</form>
+
+<div id="successBox" class="success">
+    <h3>✅ Order Submitted</h3>
+    <p>Your order has been sent successfully.</p>
+    <button id="whatsappBtn" class="whatsapp">Send via WhatsApp</button>
+</div>
+
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, addDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// SAME FIREBASE CONFIG
+const firebaseConfig = {
+    apiKey: "AIzaSyDRO0SLAt6oHNVY-yeDn29STUAfS7P0K1M",
+    authDomain: "alakllogistics.firebaseapp.com",
+    projectId: "alakllogistics",
+    storageBucket: "alakllogistics.firebasestorage.app",
+    messagingSenderId: "484905091294",
+    appId: "1:484905091294:web:9f4b9c44bd49d83311c24f"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+// CALCULATOR
+function calc(){
+    const b = (numberOfBoxes.value * pricePerBox.value) || 0;
+    const c = (dimLength.value * dimWidth.value * dimHeight.value * pricePerCubic.value) || 0;
+
+    boxTotal.textContent = "$"+b.toFixed(2);
+    cubicTotal.textContent = "$"+c.toFixed(2);
+
+    const final = Math.max(b,c);
+    finalTotal.textContent = "$"+final.toFixed(2);
+}
+
+["numberOfBoxes","pricePerBox","dimLength","dimWidth","dimHeight","pricePerCubic"]
+.forEach(id=>document.getElementById(id).oninput=calc);
+
+// SUBMIT
+let lastOrder = null;
+
+orderForm.addEventListener("submit", async e=>{
+    e.preventDefault();
+
+    const final = finalTotal.textContent.replace("$","");
+
+    const orderData = {
+        listNumber: Date.now(),
+
+        // CLIENT DATA
+        clientName: clientName.value,
+        clientPhone: clientPhone.value,
+
+        // ADMIN COMPATIBILITY
+        senderName: "Client Order",
+        receiverName: clientName.value,
+        senderPhone: "07700000000",
+        receiverPhone: clientPhone.value,
+        driverName: "-",
+        status: "Pending",
+
+        // ORDER DATA
+        pickupLocation: pickupLocation.value,
+        deliveryLocation: deliveryLocation.value,
+        numberOfBoxes: numberOfBoxes.value,
+        pricePerBox: pricePerBox.value,
+        dimLength: dimLength.value,
+        dimWidth: dimWidth.value,
+        dimHeight: dimHeight.value,
+        pricePerCubic: pricePerCubic.value,
+        finalCharge: final,
+        date: date.value
+    };
+
+    await addDoc(collection(db,"orders"), orderData);
+
+    lastOrder = orderData;
+
+    orderForm.style.display = "none";
+    successBox.style.display = "block";
+});
+
+// WHATSAPP
+whatsappBtn.addEventListener("click", ()=>{
+    if(!lastOrder) return;
+
+    const msg =
+`New Order
+Name: ${lastOrder.clientName}
+Phone: ${lastOrder.clientPhone}
+Pickup: ${lastOrder.pickupLocation}
+Delivery: ${lastOrder.deliveryLocation}
+Final Price: $${lastOrder.finalCharge}`;
+
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`);
+});
+</script>
+
+</body>
+</html>
